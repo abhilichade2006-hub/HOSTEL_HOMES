@@ -46,7 +46,7 @@ function dashboardMapSection(properties) {
   return `<section class="dashboard-map-section" aria-labelledby="dashboardMapHeading"><div class="dashboard-map-heading"><h3 id="dashboardMapHeading">Property map</h3><span>${pinned} pinned</span></div><p class="muted">${description}</p><div id="dashboardMap" class="property-map dashboard-map" aria-label="Map of property listings"></div></section>`;
 }
 
-function initDashboardMap(properties, onEdit) {
+function initDashboardMap(properties, onEdit, admin = false) {
   const element = document.getElementById('dashboardMap');
   if (!element) return;
   if (typeof L === 'undefined') { element.textContent = 'Map unavailable. You can still manage your listings below.'; return; }
@@ -59,13 +59,14 @@ function initDashboardMap(properties, onEdit) {
     const title = document.createElement('strong');
     title.textContent = property.title;
     const details = document.createElement('p');
-    details.textContent = `${property.locality}, ${property.city} · ${property.status} · ${property.availability}`;
+    details.textContent = `${property.locality}, ${property.city} · ${listingStage(property)} · ${property.availability}`;
     const edit = document.createElement('button');
     edit.type = 'button';
     edit.className = 'smallbtn';
     edit.textContent = 'Edit listing';
     edit.onclick = () => onEdit(property);
-    popup.append(title, details, edit);
+    popup.append(title, details);
+    if (admin || property.payment_state !== 'Submitted') popup.append(edit);
     const icon = L.divIcon({ className: 'dashboard-map-marker', html: String(index + 1), iconSize: [28, 28], iconAnchor: [14, 28] });
     L.marker([property.latitude, property.longitude], { title: property.title, icon }).addTo(map).bindPopup(popup);
   });

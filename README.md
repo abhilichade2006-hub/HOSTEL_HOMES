@@ -31,7 +31,7 @@ A full-stack Express app with password-hashed accounts, JWT login, server-enforc
 - Role permissions enforced by backend: User, Owner, Admin. Public registration cannot create an Admin.
 - Search/filter/sort approved property listings.
 - Owners create and edit listings, view enquiries and delete their own listings; owner edits return listings to Pending approval.
-- Admins list their own properties or assign listings to registered owners, review and publish/reject listings, manage availability and see overview counts. Admins receive and manage enquiries only for properties they own.
+- Admins can publish their own properties directly. Properties assigned to a registered owner follow the owner approval and payment process. Admins receive enquiries for properties they own.
 - Room galleries support up to six uploaded JPG/JPEG, PNG or WebP photos or image URLs, with optional photo labels. Both `.jpg` and `.jpeg` are explicitly selectable; JPEG files with an empty or legacy browser MIME type are saved as standard `image/jpeg`. The upload limit is 1.4 MB per file.
 - Select up to three rooms and compare rent, deposit, first-month costs, location, preference, availability and amenities. Selections stay available while filtering, and the comparison refreshes listing details before opening. Selections reset when the page reloads.
 - Room details show first month's rent plus deposit as a move-in estimate. Other charges must be confirmed with the owner.
@@ -45,10 +45,19 @@ A full-stack Express app with password-hashed accounts, JWT login, server-enforc
 - Data stored in PostgreSQL when `DATABASE_URL` is configured, or SQLite for local development.
 - Responsive white interface with square cards and controls, crisp borders, readable sans-serif type, and green accents across browsing, login and account workspaces.
 
+## Owner listing payments
+
+1. In the admin dashboard, open **Listing fee settings**, enter the UPI ID where you receive transfers, and save. The starting fee is **₹20 per property**. You can change it for future approvals.
+2. The owner submits a property. In **Pending**, the admin selects **Approve listing**. The room stays private and the owner receives an alert.
+3. In their dashboard, the owner selects **Pay listing fee**, transfers the displayed amount using their UPI app, and submits the 12-digit UPI reference. They can attach a receipt image.
+4. In **Payment in review**, the admin opens **Verify transfer**, matches the reference and amount against the credit in their bank account, and selects **Confirm credit & publish**. Use **Return reference to owner** if a transfer cannot be matched. The owner can then correct the reference.
+
+An existing payment request keeps its fee and receiving UPI ID. Once verified, the same owner can edit that listing and have it reviewed again without a second payment. Listings already public at rollout stay visible. The payment flow uses the app database and manual bank verification. Students have no payment controls.
+
 ## Important notes
 
 - The deployed site is https://hostel-homes.onrender.com/. Local changes reach it only after pushing to the branch Render deploys and deploying that commit.
-- No payments, identity verification, SMS notifications or radius search are included. Photo uploads, map pins and notifications use the configured database. Uploaded photos are currently stored as data URLs and count toward database storage.
+- Photo uploads, map pins, listing payments and notifications use the configured database. Uploaded photos count toward database storage. Receipt images are cleared after the admin confirms or returns the transfer.
 - Render Free loses local SQLite files on restarts, redeploys and idle shutdowns. Use Neon via `DATABASE_URL` to retain data independently of the web service. Production/Render startup refuses a missing database URL, and a failed PostgreSQL connection never falls back to SQLite. See [Render's storage limits](https://render.com/docs/free#local-files-lost-on-redeploy).
 - Keep `.env` private. Do not publish the admin password or JWT secret.
 - If the database is first created before changing `.env`, the admin account is only auto-created if absent. If you need to reset local data, stop the server and back up/delete `hostel-homes.sqlite` (this deletes local app data).

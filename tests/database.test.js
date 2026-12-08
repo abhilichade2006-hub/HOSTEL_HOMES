@@ -89,11 +89,15 @@ test('SQLite to PostgreSQL import preserves IDs and photos, refuses repeats and 
   await source.prepare('INSERT INTO users(id,name,email,password_hash,role) VALUES(?,?,?,?,?)').run(12, 'Owner', 'Owner@Example.test', 'existing-password-hash', 'Owner');
   await source.prepare('INSERT INTO properties(id,owner_id,title,type,rent,city,locality,description,image_url,latitude,longitude) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(25, 12, 'Existing room', 'Hostel', 4500.5, 'Pune', 'Wakad', 'Existing description', 'data:image/jpeg;base64,aGVsbG8=', 18.5, 73.8);
   await source.prepare('INSERT INTO favourites(user_id,property_id) VALUES(?,?)').run(12, 25);
+  await source.prepare('INSERT INTO commission_settings VALUES(1,?,?)').run(40,'test@upi');
+  await source.prepare("INSERT INTO listing_commissions(property_id,owner_id,fee_rupees,upi_id,state,reference) VALUES(25,12,20,'test@upi','Submitted','123456789012')").run();
   await source.prepare('INSERT INTO enquiries(id,property_id,user_id,move_date,message) VALUES(?,?,?,?,?)').run(9, 25, 12, '2027-01-01', 'Existing enquiry');
   await source.exec('DROP TABLE notifications');
   const { db } = await postgresFixture(t, process.env.TEST_DATABASE_URL);
   const result = await migrateSQLite({ filename: sourceFile, db, backupDirectory: dir });
-  assert.deepEqual(result.counts, { users: 1, properties: 1, favourites: 1, enquiries: 1, notifications: 0 });
+  assert.deepEqual(result.counts, { users: 1, properties: 1, favourites: 1, enquiries: 1, notifications: 0, commission_settings:1, listing_commissions:1 });
+  assert.equal((await db.prepare('SELECT fee_rupees FROM commission_settings').get()).fee_rupees,40);
+  assert.equal((await db.prepare('SELECT reference FROM listing_commissions WHERE property_id=25').get()).reference,'123456789012');
   assert.equal(fs.existsSync(result.backupFile), true);
   assert.equal((await source.prepare("SELECT name FROM sqlite_master WHERE name='notifications'").get()), undefined);
   assert.equal((await db.prepare('SELECT password_hash FROM users WHERE id=?').get(12)).password_hash, 'existing-password-hash');

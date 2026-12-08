@@ -38,7 +38,7 @@ test('an untyped .jpeg uploads through the listing form as standard JPEG', async
       entries() { return Object.entries(fields); }
       get(name) { return fields[name]; }
     },
-    esc: String, openModal() {}, closeModal() {}, initLocationPicker() {}, loadProperties() {},
+    esc: String, openModal() {}, closeModal() {}, initLocationPicker() {}, loadProperties() {}, dashboard() {},
     toast: message => errors.push(message),
     $: () => form,
     api: async (route, options) => { saved = { route, ...JSON.parse(options.body) }; return { message: 'Saved' }; }

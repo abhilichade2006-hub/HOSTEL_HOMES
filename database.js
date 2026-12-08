@@ -90,6 +90,16 @@ async function initializeDatabase(db) {
     CREATE TABLE IF NOT EXISTS enquiries (id ${id}, property_id INTEGER NOT NULL REFERENCES properties(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, move_date TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending','Contacted','Closed')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS notifications (id ${id}, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, property_id INTEGER REFERENCES properties(id) ON DELETE SET NULL, kind TEXT NOT NULL, message TEXT NOT NULL, is_read INTEGER NOT NULL DEFAULT 0 CHECK(is_read IN (0,1)), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     CREATE INDEX IF NOT EXISTS notifications_user ON notifications(user_id,is_read,id);
+    CREATE TABLE IF NOT EXISTS commission_settings (
+      id INTEGER PRIMARY KEY CHECK(id=1), fee_rupees INTEGER NOT NULL CHECK(fee_rupees>0), upi_id TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS listing_commissions (
+      id ${id}, property_id INTEGER REFERENCES properties(id) ON DELETE SET NULL,
+      owner_id INTEGER NOT NULL REFERENCES users(id), fee_rupees INTEGER NOT NULL CHECK(fee_rupees>0), upi_id TEXT NOT NULL,
+      state TEXT NOT NULL CHECK(state IN ('Inactive','Due','Submitted','Paid')),
+      reference TEXT UNIQUE, receipt_image TEXT, verified_at TEXT, verified_by INTEGER REFERENCES users(id),
+      UNIQUE(property_id,owner_id)
+    );
   `;
   await db.transaction(async tx => {
     if (postgres) await tx.exec('SELECT pg_advisory_xact_lock(1752390621)');

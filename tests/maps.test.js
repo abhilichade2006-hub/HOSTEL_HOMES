@@ -99,6 +99,7 @@ function dashboardMapFixture() {
     }
   });
   vm.runInContext(source, maps);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'payments.js'), 'utf8'),maps);
   return { maps, map, markers };
 }
 
