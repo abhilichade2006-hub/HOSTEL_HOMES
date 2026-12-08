@@ -4,7 +4,7 @@ const { randomUUID } = require('node:crypto');
 const { DatabaseSync, backup } = require('node:sqlite');
 const { createDatabase, initializeDatabase } = require('./database');
 
-const tables = ['users', 'properties', 'favourites', 'enquiries', 'notifications'];
+const tables = ['users', 'properties', 'favourites', 'enquiries', 'notifications', 'commission_settings', 'listing_commissions'];
 
 async function migrateSQLite({ filename, db, backupDirectory = path.join(__dirname, '.backend-check', 'migration-backups') }) {
   if (db.dialect !== 'PostgreSQL') throw Error('Migration requires a PostgreSQL DATABASE_URL.');
@@ -23,7 +23,7 @@ async function migrateSQLite({ filename, db, backupDirectory = path.join(__dirna
     await initializeDatabase(snapshot);
     await initializeDatabase(db);
     const counts = await db.transaction(async tx => {
-      await tx.exec('LOCK TABLE users, properties, favourites, enquiries, notifications IN ACCESS EXCLUSIVE MODE');
+      await tx.exec(`LOCK TABLE ${tables.join(', ')} IN ACCESS EXCLUSIVE MODE`);
       for (const table of tables) {
         if (Number((await tx.prepare(`SELECT COUNT(*) n FROM ${table}`).get()).n)) throw Error('The destination already contains app data. Nothing was imported; existing records were preserved.');
       }
@@ -35,7 +35,7 @@ async function migrateSQLite({ filename, db, backupDirectory = path.join(__dirna
           const columns = targetColumns.filter(column => Object.hasOwn(row, column));
           await tx.prepare(`INSERT INTO ${table} (${columns.join(',')}) VALUES (${columns.map(() => '?').join(',')})`).run(...columns.map(column => row[column]));
         }
-        if (table !== 'favourites') await tx.exec(`SELECT setval(pg_get_serial_sequence('${table}', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM ${table}), 0), 1), EXISTS(SELECT 1 FROM ${table}))`);
+        if (!['favourites','commission_settings'].includes(table)) await tx.exec(`SELECT setval(pg_get_serial_sequence('${table}', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM ${table}), 0), 1), EXISTS(SELECT 1 FROM ${table}))`);
         copied[table] = rows.length;
       }
       return copied;
